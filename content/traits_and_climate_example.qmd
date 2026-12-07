@@ -47,7 +47,7 @@ Second, extract the numeric trait data you want to analyse. Only field-collected
 
 ```{r, eval = FALSE, message = FALSE, warning = FALSE}
 trait_data <-
-  (austraits %>% join_locations())$traits %>%
+  (austraits %>% join_location_coordinates())$traits %>%
   rename(latitude = `latitude (deg)`, longitude = `longitude (deg)`) %>%
   dplyr::filter(!is.na(latitude)) %>%
   dplyr::filter(trait_name == "leaf_mass_per_area") %>%

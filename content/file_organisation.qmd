@@ -42,7 +42,7 @@ The main directory for the [`austraits.build`](https://github.com/traitecoevo/au
 
 ```{r, eval=FALSE}
 dir() %>%
-  create_tree_branch(title = "austraits") %>%
+  traits.build:::create_tree_branch(title = "austraits") %>%
   writeLines()
 ```
 
