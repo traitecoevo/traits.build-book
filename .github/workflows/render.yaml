@@ -41,6 +41,11 @@ jobs:
           extra-packages: any::rcmdcheck, any::remotes, local::.
           needs: check
 
+      # Most code in the book is shown without being run, so the render alone
+      # does not notice a function that was renamed or removed
+      - name: Check the functions the book names exist
+        run: Rscript scripts/check_function_references.R
+
       - name: Cache results
         uses: actions/cache@v6
         with:

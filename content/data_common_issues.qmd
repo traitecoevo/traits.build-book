@@ -121,7 +121,7 @@ the dataset's [metadata.yml]{style="color:blue;"} (see
 ## Dataset can't pivot to wide format {#cannot_pivot}
 
 To convert a `traits.build` database to wide format, the `traits` table must be able to pivot wider.
-One of the tests run by `dataset_test()` — `traits.build::check_pivot_wider()` — confirms this. It
+One of the tests run by `dataset_test()` confirms this. It
 checks that every row in the `traits` table has a **unique combination of seven columns**:
 
 `dataset_id`, `trait_name`, `observation_id`, `value_type`, `repeat_measurements_id`, `method_id`,
@@ -174,9 +174,9 @@ when `n_duplicates` is large or is identical across every taxon for a trait.
 collaborators contribute the same data, or when a dataset arrives both from its collector and inside a
 broader compilation. The automated tests eliminate *most* exact duplicates, but cross-dataset
 detection is genuinely hard (it depends on how many significant figures to compare, and traits with
-naturally narrow ranges produce false positives). See
-`dataset_check_duplicates_across_datasets()` in the
-[data-quality functions chapter](check_dataset_functions.qmd#sec-check_dataset_functions) for the current status of this check.
+naturally narrow ranges produce false positives). `dataset_check_duplicate_values()` lists the
+values a dataset shares with others, for you to judge; see the
+[data-quality functions chapter](check_dataset_functions.qmd#sec-check_dataset_functions).
 
 ## Errors reading `metadata.yml` or `traits.yml` {#yaml-errors}
 

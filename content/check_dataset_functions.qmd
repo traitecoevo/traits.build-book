@@ -236,30 +236,25 @@ dataset_check_outlier_by_genus <- function(database, dataset, trait, multiplier)
 }
 ```
 
-### dataset_check_duplicates_across_datasets
+### dataset_check_duplicate_values
 
-**output**: Table of suspected duplicates across datasets.
+**output**: A list of four tables of values that one dataset shares with another: for numeric traits, a summary per pair of datasets (`numeric_pairs`) and the matching records (`numeric_records`), and the same two tables for categorical traits.
 
-*This is a planned check, not yet available as a generalised function.* Its purpose is to identify
-clusters of identical trait measurements that have been submitted to the database twice — for example
-when two collaborators contribute the same dataset, or when a dataset arrives both from its collector
-and as part of a broader compilation.
+The same measurements can reach a database twice, for example when two collaborators contribute the same dataset, or when a dataset arrives both from its collector and as part of a broader compilation. `dataset_check_duplicate_values()`, a function in `{traits.build}`, compares trait values across the datasets of a compiled database and lists those that match. It is an aid to curation and not a test, because many matches are coincidences and some duplication is legitimate: for AusTraits, the same taxon's information is often extracted from several state floras, producing mostly identical values that should be retained.
 
-A robust general implementation is genuinely difficult. AusTraits team members have written
-trait-specific and dataset-specific code for this in the past, but generalising it requires assumptions
-that don't hold across all traits: how many significant figures to compare, and how to avoid
-false positives for traits where all taxa display a narrow range of values (such as nutrient contents),
-where near-identical values are expected rather than suspicious. A further complication is that some
-cross-dataset duplication is *legitimate* — for AusTraits, the same taxon's information is often
-extracted from several state floras, producing mostly identical trait values that should be retained.
+```{r, eval=FALSE}
+# values a newly added dataset shares with any other dataset
+duplicates <- dataset_check_duplicate_values(database, dataset_ids = "Falster_2005_1")
 
-Until a general function exists, detect cross-dataset duplicates on a case-by-case basis, comparing
-values for the trait and taxa of interest across `dataset_id`s and using your judgement about which
-overlaps are genuine resubmissions.
+duplicates$numeric_pairs
+duplicates$numeric_records
+```
 
-If you would like to help develop such a function for `{traits.build}` databases, please
-[open an issue](https://github.com/traitecoevo/traits.build/issues/new) and flag that you are working
-on it.
+Left out, `dataset_ids` checks every pair of datasets in the database.
+
+Two numeric values match when they are for the same taxon and trait and agree once both are rounded to the precision of the less precise one, so `1.23` matches `1.2`. Where both records have coordinates they must also be within `max_distance_km` (10 km by default) of each other. Categorical values are compared only between records that both have coordinates, since a single value per species is the norm.
+
+Data that really has been entered twice usually shows as a high `prop_matched_combos` in `numeric_pairs`: nearly every taxon by trait combination the two datasets share has a matching value, across several taxa. Be more cautious with traits that have a narrow range and are reported to few significant figures, such as nutrient concentrations, where two large datasets will share some values by chance; `p_chance` in `numeric_records` is high for these. The function's help page, `?dataset_check_duplicate_values`, describes every column.
 
 ### dataset_check_duplicates_within_dataset
 

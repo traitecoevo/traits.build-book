@@ -40,7 +40,7 @@ A `traits.build` compilation results in a series of linked components, which cro
 
 ```{r, results="hide", comment = '', eval=FALSE}
 names(austraits) %>%
-  create_tree_branch("traits.build") %>%
+  traits.build:::create_tree_branch("traits.build") %>%
   writeLines()
 ```
 

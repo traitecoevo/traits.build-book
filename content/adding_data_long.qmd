@@ -452,7 +452,7 @@ The goal is always to maintain `data.csv` files that are as similar as possible 
 
 #### **Background**
 
-To allow custom modifications to a particular dataset before the common pipeline of operations gets applied, the workflow permits for some customised R code to be run as a first step in the processing pipeline. That pipeline (the function `process_custom_code` called within [`dataset_process`](https://github.com/traitecoevo/traits.build/blob/master/R/process.R)) looks like this:
+To allow custom modifications to a particular dataset before the common pipeline of operations gets applied, the workflow permits for some customised R code to be run as a first step in the processing pipeline. The relevant lines of [`dataset_process`](https://github.com/traitecoevo/traits.build/blob/develop/R/process.R), which call the internal function `process_custom_code`, look like this:
 
 ```{r, eval=FALSE, echo=TRUE}
 data <-
@@ -771,7 +771,7 @@ Some examples of syntax to add `locations` data that exists in different formats
 
 ```{r, eval=FALSE, echo=TRUE}
 locations <-
-  check_custom_R_code(current_study) %>%
+  metadata_check_custom_R_code(current_study) %>%
     dplyr::distinct(location_name, latitude, longitude, `veg type`) %>%
     dplyr::rename(dplyr::all_of(c("latitude (deg)" = "latitude",
                                   "longitude (deg)" = "longitude", 
@@ -1374,7 +1374,7 @@ Make sure you've rebuilt the entire database (not just the new study) before bui
 
 ```{r, eval=FALSE, echo=TRUE}
 database <- remake::make("database")
-traits.build::dataset_report(database, current_study, overwrite = TRUE)
+traits.build::dataset_report(current_study, database, overwrite = TRUE)
 ```
 
 **NOTES**:  
@@ -1395,14 +1395,15 @@ At the very end, re-clear formatting, re-run tests, rebuild AusTraits, rebuild r
 To generate a report for a collection of studies:
 
 ```{r, eval=FALSE, echo=TRUE}
-traits.build::dataset_reports(database, c("Falster_2005_1", "Wright_2002"), 
-                              overwrite = TRUE)
+traits.build::dataset_report(c("Falster_2005_1", "Wright_2002"), database,
+                             overwrite = TRUE)
 ```
 
 Or for all studies:
 
 ```{r, eval=FALSE, echo=TRUE}
-traits.build::dataset_reports(database, overwrite = TRUE)
+traits.build::dataset_report(unique(database$traits$dataset_id), database,
+                             overwrite = TRUE)
 ```
 
-(Reports are written in [Rmarkdown](https://rstudio.github.io/rmarkdown/) and generated via the [knitr](https://cran.r-project.org/web/packages/knitr/) package. The template is [here](https://github.com/traitecoevo/traits.build/blob/develop/inst/support/report_dataset.Rmd)).
+(Reports are written in [Quarto](https://quarto.org/), so rendering one needs the Quarto command-line tool installed. The template is [here](https://github.com/traitecoevo/traits.build/blob/develop/inst/support/report_dataset.qmd); a database can use its own by saving it as `config/report_dataset.qmd`.)

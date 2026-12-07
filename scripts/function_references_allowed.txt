@@ -1,0 +1,4 @@
+# Function names the book uses that scripts/check_function_references.R should
+# not look for, one per line, each with the reason after a `#`.
+
+process_custom_code   # internal to traits.build; adding_data_long.qmd quotes the lines of dataset_process() that call it

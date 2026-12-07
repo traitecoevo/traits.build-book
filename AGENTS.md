@@ -37,6 +37,7 @@ The rendered manual lives at <https://traitecoevo.github.io/traits.build-book/>.
   (incl. `traits.build`, `austraits`, `APCalign`, tidyverse, `galah`, `sf`) must be installed.
 - **Publishing:** a `render` GitHub Actions workflow builds the book (see the README badge); the
   rendered site is served from the `gh-pages` branch.
+- **Function names are checked:** most code in the book is shown with `eval = FALSE`, and prose names functions in backticks, so a render does not notice a function that was renamed or removed. `Rscript scripts/check_function_references.R`, a step of the `render` workflow, reads every chapter and fails on any `name()` it cannot find in the book's own definitions, base R, the packages in `DESCRIPTION`, or a package a chapter attaches with `library()`; `pkg::name()` must be exported by `pkg`. A name that is meant not to resolve goes in `scripts/function_references_allowed.txt` with the reason. It checks names only, not arguments.
 - **Default branch:** `master`.
 
 ## Building the PDF
