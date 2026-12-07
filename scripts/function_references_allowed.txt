@@ -1,4 +1,11 @@
-# Function names the book uses that scripts/check_function_references.R should
-# not look for, one per line, each with the reason after a `#`.
+# Names that scripts/check_function_references.R should not look for, one per
+# line, each with the reason after a `#`.
+#
+#   name         a function name the book uses that is meant not to resolve
+#   pkg::name    the same, for one function of a package
+#   pkg::*       a package that is not installed where the book is rendered, so
+#                none of its `pkg::name()` calls can be checked
 
 process_custom_code   # internal to traits.build; adding_data_long.qmd quotes the lines of dataset_process() that call it
+terra::*              # not installed for the render: traits_and_climate_example.qmd shows its code without running it
+remake::*             # not installed for the render: suggested by traits.build, and only named in code that is shown, not run

@@ -12,6 +12,10 @@
 #     Suggests, or by a package some chapter attaches with `library()`
 #   * listed in scripts/function_references_allowed.txt, with the reason
 #
+# A package that is not installed where the book is rendered cannot be checked.
+# Naming one, in `pkg::name()` or `library(pkg)`, is an error unless the allowed
+# file lists it as `pkg::*`, which leaves every `pkg::name()` unchecked.
+#
 # Run from the repository root: Rscript scripts/check_function_references.R
 
 chapters <- c("index.qmd", list.files("content", pattern = "\\.qmd$", full.names = TRUE))
@@ -20,17 +24,29 @@ allowed_file <- "scripts/function_references_allowed.txt"
 ## Pull the R code out of a chapter: its R chunks, and its inline code spans
 read_chapter <- function(path) {
   lines <- readLines(path, warn = FALSE)
-  fence <- grepl("^\\s*```", lines)
-  inside <- cumsum(fence) %% 2 == 1 & !fence
-  opener <- rep(NA_character_, length(lines))
-  opener[fence] <- lines[fence]
-  # each line inside a block takes the opening fence above it
-  block <- cumsum(fence)
-  opener <- ave(opener, block, FUN = function(x) x[1])
-  is_r <- inside & grepl("^\\s*```\\s*\\{?r\\b", opener)
+  # A block opened with n backticks is closed by a line of n or more and
+  # nothing else, so a longer fence can hold shorter ones as text
+  ticks <- attr(regexpr("^\\s*`{3,}", lines), "match.length") - nchar(sub("^(\\s*).*", "\\1", lines))
+  bare <- grepl("^\\s*`{3,}\\s*$", lines)
+  in_block <- logical(length(lines))
+  is_r <- logical(length(lines))
+  open_ticks <- 0
+  open_is_r <- FALSE
+  for (i in seq_along(lines)) {
+    if (open_ticks == 0) {
+      if (ticks[i] >= 3) {
+        open_ticks <- ticks[i]
+        open_is_r <- grepl("^\\s*`+\\s*\\{?r\\b", lines[i])
+        in_block[i] <- TRUE
+      }
+    } else {
+      in_block[i] <- TRUE
+      if (bare[i] && ticks[i] >= open_ticks) open_ticks <- 0 else is_r[i] <- open_is_r
+    }
+  }
 
   prose <- lines
-  prose[inside | fence] <- ""
+  prose[in_block] <- ""
   spans <- regmatches(prose, gregexpr("`[^`]+`", prose))
 
   list(
@@ -91,17 +107,23 @@ attached <- unlist(regmatches(
   chunk_text, gregexpr("(?<=library\\()[A-Za-z][A-Za-z0-9.]*(?=\\))", chunk_text, perl = TRUE)
 ))
 base_packages <- c("base", "stats", "utils", "methods", "graphics", "grDevices", "datasets", "tools")
-packages <- unique(c(base_packages, declared, attached))
-
-missing_packages <- packages[!vapply(packages, requireNamespace, logical(1), quietly = TRUE)]
-if (length(missing_packages) > 0) {
-  stop("Not installed, so their functions cannot be checked: ", paste(missing_packages, collapse = ", "))
-}
-exported <- unique(unlist(lapply(packages, getNamespaceExports)))
 
 allowed <- if (file.exists(allowed_file)) readLines(allowed_file, warn = FALSE) else character()
 allowed <- trimws(sub("#.*$", "", allowed))
 allowed <- allowed[nzchar(allowed)]
+# `pkg::*` entries: packages whose functions are not checked
+unchecked <- sub("::\\*$", "", grep("::\\*$", allowed, value = TRUE))
+allowed <- setdiff(allowed, paste0(unchecked, "::*"))
+
+packages <- setdiff(unique(c(base_packages, declared, attached)), unchecked)
+missing_packages <- packages[!vapply(packages, requireNamespace, logical(1), quietly = TRUE)]
+if (length(missing_packages) > 0) {
+  stop(
+    "Not installed, so their functions cannot be checked: ", paste(missing_packages, collapse = ", "),
+    ". Install them, or list each in ", allowed_file, " as `pkg::*` with the reason."
+  )
+}
+exported <- unique(unlist(lapply(packages, getNamespaceExports)))
 
 ## R's own syntax, which looks like a call
 syntax <- c("function", "if", "for", "while", "switch", "repeat", "return", "c")
@@ -117,7 +139,7 @@ calls$found <- NA
 calls$found[qualified] <- mapply(exists_in, calls$package[qualified], calls$name[qualified], calls$colons[qualified])
 calls$found[!qualified] <- calls$name[!qualified] %in% c(defined, exported, allowed, syntax)
 full_name <- paste0(calls$package, calls$colons, calls$name)
-calls$found[full_name %in% allowed] <- TRUE
+calls$found[full_name %in% allowed | calls$package %in% unchecked] <- TRUE
 
 unknown_package <- calls[qualified & is.na(calls$found), ]
 not_found <- calls[!is.na(calls$found) & !calls$found, ]
@@ -133,14 +155,22 @@ cat(sprintf(
   nrow(calls), length(unique(full_name)), length(chapters)
 ))
 
-unused <- setdiff(allowed, c(calls$name, full_name))
+unused <- c(
+  setdiff(allowed, c(calls$name, full_name)),
+  paste0(setdiff(unchecked, c(calls$package, attached)), "::*")
+)
+unused <- setdiff(unused, "::*")
 if (length(unused) > 0) {
   cat("\nListed in ", allowed_file, " but no longer named in the book; remove them:\n  ",
       paste(unused, collapse = "\n  "), "\n", sep = "")
 }
 
 if (nrow(unknown_package) > 0) {
-  cat("\nIn a package that is not installed, so not checked:\n", report(unknown_package), "\n", sep = "")
+  cat(
+    "\nIn a package that is not installed, so they cannot be checked:\n", report(unknown_package), "\n\n",
+    "Correct the package's name, install it, or list it in ", allowed_file, " as `pkg::*`\nwith the reason.\n",
+    sep = ""
+  )
 }
 
 if (nrow(not_found) > 0) {
@@ -150,7 +180,6 @@ if (nrow(not_found) > 0) {
     "that is meant not to exist (an old name being explained, a placeholder), add it to\n",
     allowed_file, " with the reason.\n", sep = ""
   )
-  quit(status = 1)
 }
 
-if (length(unused) > 0) quit(status = 1)
+if (nrow(not_found) > 0 || length(unused) > 0 || nrow(unknown_package) > 0) quit(status = 1)
