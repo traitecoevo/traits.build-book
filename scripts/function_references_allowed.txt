@@ -9,3 +9,4 @@
 process_custom_code   # internal to traits.build; adding_data_long.qmd quotes the lines of dataset_process() that call it
 terra::*              # not installed for the render: traits_and_climate_example.qmd shows its code without running it
 remake::*             # not installed for the render: suggested by traits.build, and only named in code that is shown, not run
+colorspace::*         # not installed for the render: spatial_data_example.qmd shows its code without running it
